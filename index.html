@@ -109,6 +109,7 @@
   .detail { background: var(--detail); border-radius: .7rem; margin: 0 .35rem .7rem; padding: .75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .detail-wide { grid-column: 1 / -1; }
   .detail h3 { margin: 0 0 .4rem; font-size: 1rem; }
+  .detail .ticker-name { margin: 0; overflow-wrap: anywhere; }
   .detail-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
   .detail-links a { display: inline-flex; align-items: center; min-height: 44px; }
   .chart-detail { display: grid; gap: .25rem; }
@@ -268,6 +269,127 @@
     scores: ['Ticker', 'Score', 'Distance From 125-DMA', '% From Fair Value'],
     chart: ['Ticker', '6-month trend', 'Score']
   };
+  // The Main Score Card supplies ticker symbols, not company or fund names.
+  const tickerNames = new Map([
+    ['AA', 'Alcoa'],
+    ['AAPL', 'Apple'],
+    ['ABBV', 'AbbVie'],
+    ['ABNB', 'Airbnb'],
+    ['ACN', 'Accenture'],
+    ['ADBE', 'Adobe'],
+    ['ADSK', 'Autodesk'],
+    ['AMAT', 'Applied Materials'],
+    ['AMD', 'Advanced Micro Devices'],
+    ['AMKR', 'Amkor Technology'],
+    ['AMZN', 'Amazon.com'],
+    ['ANET', 'Arista Networks'],
+    ['APH', 'Amphenol'],
+    ['APP', 'AppLovin'],
+    ['ASML', 'ASML Holding'],
+    ['AVGO', 'Broadcom'],
+    ['AXP', 'American Express'],
+    ['BABA', 'Alibaba Group Holding'],
+    ['BAC', 'Bank of America'],
+    ['BE', 'Bloom Energy'],
+    ['BLV', 'Vanguard Long-Term Bond ETF'],
+    ['BRK.B', 'Berkshire Hathaway'],
+    ['BROS', 'Dutch Bros'],
+    ['CAT', 'Caterpillar'],
+    ['CBOE', 'Cboe Global Markets'],
+    ['CDNS', 'Cadence Design Systems'],
+    ['CEG', 'Constellation Energy'],
+    ['CELH', 'Celsius Holdings'],
+    ['CLS', 'Celestica'],
+    ['CME', 'CME Group'],
+    ['COF', 'Capital One Financial'],
+    ['COHR', 'Coherent'],
+    ['COST', 'Costco Wholesale'],
+    ['CRDO', 'Credo Technology Group'],
+    ['CRM', 'Salesforce'],
+    ['CRWD', 'CrowdStrike Holdings'],
+    ['CRWV', 'CoreWeave'],
+    ['CVX', 'Chevron'],
+    ['DAL', 'Delta Air Lines'],
+    ['DELL', 'Dell Technologies'],
+    ['DIS', 'The Walt Disney Company'],
+    ['DRAM', 'Roundhill Memory ETF'],
+    ['ETN', 'Eaton'],
+    ['FDX', 'FedEx'],
+    ['FISV', 'Fiserv'],
+    ['FSLR', 'First Solar'],
+    ['FTNT', 'Fortinet'],
+    ['GEV', 'GE Vernova'],
+    ['GOOG', 'Alphabet'],
+    ['GS', 'The Goldman Sachs Group'],
+    ['HCA', 'HCA Healthcare'],
+    ['HD', 'The Home Depot'],
+    ['HIMS', 'Hims & Hers Health'],
+    ['HOOD', 'Robinhood Markets'],
+    ['HPE', 'Hewlett Packard Enterprise'],
+    ['IBKR', 'Interactive Brokers Group'],
+    ['IBM', 'International Business Machines'],
+    ['INTC', 'Intel'],
+    ['IREN', 'IREN Limited'],
+    ['ISRG', 'Intuitive Surgical'],
+    ['JD', 'JD.com'],
+    ['JPM', 'JPMorgan Chase & Co.'],
+    ['KLAC', 'KLA Corporation'],
+    ['LITE', 'Lumentum Holdings'],
+    ['LLY', 'Eli Lilly and Company'],
+    ['LRCX', 'Lam Research'],
+    ['MA', 'Mastercard'],
+    ['MDB', 'MongoDB'],
+    ['META', 'Meta Platforms'],
+    ['MRVL', 'Marvell Technology'],
+    ['MS', 'Morgan Stanley'],
+    ['MSFT', 'Microsoft'],
+    ['MU', 'Micron Technology'],
+    ['NBIS', 'Nebius Group'],
+    ['NFLX', 'Netflix'],
+    ['NKE', 'Nike'],
+    ['NOK', 'Nokia'],
+    ['NOW', 'ServiceNow'],
+    ['NVDA', 'NVIDIA'],
+    ['NVTS', 'Navitas Semiconductor'],
+    ['ORCL', 'Oracle'],
+    ['PANW', 'Palo Alto Networks'],
+    ['PGR', 'The Progressive Corporation'],
+    ['PLTR', 'Palantir Technologies'],
+    ['PYPL', 'PayPal Holdings'],
+    ['QCOM', 'Qualcomm'],
+    ['QQQ', 'Invesco QQQ Trust, Series 1'],
+    ['RDDT', 'Reddit'],
+    ['RSP', 'Invesco S&P 500 Equal Weight ETF'],
+    ['SAP', 'SAP SE'],
+    ['SBUX', 'Starbucks'],
+    ['SCHW', 'The Charles Schwab Corporation'],
+    ['SGOV', 'iShares 0-3 Month Treasury Bond ETF'],
+    ['SHOP', 'Shopify'],
+    ['SMCI', 'Super Micro Computer'],
+    ['SMH', 'VanEck Semiconductor ETF'],
+    ['SNDK', 'Sandisk'],
+    ['SNOW', 'Snowflake'],
+    ['SOFI', 'SoFi Technologies'],
+    ['SPCX', 'Space Exploration Technologies (SpaceX)'],
+    ['STX', 'Seagate Technology Holdings'],
+    ['TEAM', 'Atlassian'],
+    ['TER', 'Teradyne'],
+    ['TSLA', 'Tesla'],
+    ['TSM', 'Taiwan Semiconductor Manufacturing Company'],
+    ['UBER', 'Uber Technologies'],
+    ['UNH', 'UnitedHealth Group'],
+    ['UPS', 'United Parcel Service'],
+    ['V', 'Visa'],
+    ['VOO', 'Vanguard S&P 500 ETF'],
+    ['VRT', 'Vertiv'],
+    ['VST', 'Vistra'],
+    ['WDAY', 'Workday'],
+    ['WDC', 'Western Digital'],
+    ['WFC', 'Wells Fargo'],
+    ['WMT', 'Walmart'],
+    ['ZETA', 'Zeta Global Holdings'],
+    ['ZS', 'Zscaler']
+  ]);
   let data = [];
   let charts = new Map();
   let chartState = 'loading';
@@ -548,7 +670,12 @@
     function renderDetail() {
       if (!node.open || node.childElementCount > 1) return;
       const detail = element('div', undefined, 'detail');
-      detail.append(...content());
+      const name = tickerNames.get(label);
+      detail.append(
+        name ? element('h3', name, 'ticker-name detail-wide')
+          : element('p', 'Company or fund name not available.', 'ticker-name detail-wide muted'),
+        ...content()
+      );
       node.append(detail);
     }
     node.addEventListener('toggle', renderDetail);
