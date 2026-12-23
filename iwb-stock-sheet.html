@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101919">
+<title>IWB STOCK SHEET</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101919; --hero: #243e32; --panel: #182525; --line: #334543; --text: #edf5f2; --muted: #a9bfba;
+    --mint: #aaf2c9; --lime: #ddf391; --rose: #ffb6a4; --blue: #9dcaff;
+    --field: #111d1d; --hover: #253735; --track: #344a45; --table-header: #223330; --detail: #12201f;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f2f7f4; --hero: #dbeee2; --panel: #fff; --line: #aabeb6; --text: #172823; --muted: #4a6056;
+    --mint: #126341; --lime: #3d5f16; --rose: #a33029; --blue: #215a9a;
+    --field: #f9fcfa; --hover: #e1eee6; --track: #b7cfc2; --table-header: #e2eee7; --detail: #edf5ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at 87% 0, var(--hero) 0, transparent 37rem), var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(1120px, calc(100% - 2rem)); margin: auto; }
+  header { padding: clamp(1.25rem, 4vw, 2.5rem) 0 2rem; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(2.5rem, 8vw, 5rem); letter-spacing: -.075em; line-height: 1.03; margin: .35rem 0 .7rem; }
+  h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .site-title { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.05em; line-height: 1.1; margin: .35rem 0 .7rem; }
+  .eyebrow { color: var(--mint); font-size: .73rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+  .muted, small { color: var(--muted); }
+  a { color: var(--mint); text-underline-offset: .22em; }
+  .source, .section-head, .rank-summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .source { margin-top: 1.2rem; flex-wrap: wrap; justify-content: flex-start; }
+  button, input, select { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: .6rem; padding: .55rem .75rem; min-height: 44px; }
+  button, select, summary { cursor: pointer; }
+  button:hover:not(:disabled), summary:hover { background: var(--hover); }
+  .theme-control { display: inline-flex; flex-shrink: 0; border-radius: 9px; background: #1c1e20; }
+  .theme-control button { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #a0a4a8; }
+  .theme-control svg { display: block; width: 14px; height: 14px; }
+  .theme-control button:hover:not(:disabled) { background: #282b2e; color: #f3f4f5; }
+  .theme-control button[aria-pressed="true"], .theme-control button[aria-pressed="true"]:hover { border-color: #606469; background: #17191b; color: #f3f4f5; }
+  :root[data-theme="light"] .theme-control { background: #e7e9eb; }
+  :root[data-theme="light"] .theme-control button { color: #535960; }
+  :root[data-theme="light"] .theme-control button:hover:not(:disabled) { background: #dce0e4; color: #202428; }
+  :root[data-theme="light"] .theme-control button[aria-pressed="true"], :root[data-theme="light"] .theme-control button[aria-pressed="true"]:hover { border-color: #858b92; background: #fafbfc; color: #202428; }
+  button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .refresh-group { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  #refresh { flex-shrink: 0; min-height: 36px; padding: .3rem .6rem; font-size: .875rem; }
+  #status { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+  #status[data-error] { color: var(--rose); }
+  .dashboard-tools { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: .5rem 0; display: flex; flex-wrap: wrap; align-items: end; gap: .55rem 1rem; }
+  #section-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
+  #section-tabs button { padding: .5rem .65rem; border-radius: .55rem .55rem 0 0; background: var(--panel); font-size: .88rem; }
+  #section-tabs button:hover { border-color: var(--mint); }
+  #section-tabs [aria-selected="true"] { border-color: var(--mint); background: var(--mint); color: var(--bg); font-weight: 700; }
+  .dashboard-tools label { flex: 1 1 13rem; }
+  .dashboard-section { border-top: 3px solid var(--section-accent, var(--mint)); }
+  #potential-allocation { --section-accent: var(--blue); }
+  #intrinsic-value { --section-accent: var(--rose); }
+  .section-title { color: var(--section-accent, var(--mint)); }
+  .section-description { margin: .35rem 0 .9rem; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+  .card, .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 1rem; }
+  .card { padding: .95rem 1.05rem; }
+  .card strong { display: block; color: var(--lime); font-size: clamp(1.7rem, 4vw, 2.45rem); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .panel { margin-top: 1rem; padding: clamp(.85rem, 3vw, 1.5rem); }
+  .section-head { flex-wrap: wrap; }
+  .benchmarks { display: flex; gap: .55rem; flex-wrap: wrap; margin: .65rem 0; }
+  .benchmark { display: flex; align-items: baseline; gap: .55rem; border: 1px solid var(--line); border-radius: .65rem; padding: .4rem .7rem; }
+  .benchmark strong { color: var(--lime); font-variant-numeric: tabular-nums; }
+  .source-notes summary { min-height: 44px; padding: .65rem .25rem; }
+  .source-notes p { white-space: pre-line; overflow-wrap: anywhere; padding: .55rem .65rem; color: var(--muted); }
+  .source-notes summary::before { content: "+ "; color: var(--mint); }
+  .source-notes[open] > summary::before { content: "− "; }
+  .subheading { font-size: 1.05rem; margin: .95rem 0 .35rem; letter-spacing: -.01em; }
+  #leaders { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin-top: .95rem; }
+  .leader { display: grid; gap: .4rem; text-align: left; }
+  .leader span:first-child { display: flex; justify-content: space-between; gap: .3rem; font-weight: 700; }
+  meter { display: block; width: 100%; height: .65rem; background: none; }
+  meter::-webkit-meter-bar { background: var(--track); border: 0; border-radius: .6rem; }
+  meter::-webkit-meter-optimum-value { background: var(--mint); border-radius: .6rem; }
+  meter::-moz-meter-bar { background: var(--mint); border-radius: .6rem; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .85rem 0; max-width: 34rem; }
+  .filters.single { grid-template-columns: minmax(0, 17rem); }
+  .views { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .8rem; }
+  .views button { flex: 0 1 auto; font-size: .88rem; }
+  .views button[aria-pressed="true"] { background: var(--mint); color: var(--bg); border-color: var(--mint); font-weight: 700; }
+  #chart-status { margin: .4rem 0; color: var(--muted); font-size: .85rem; }
+  #chart-status[data-error] { color: var(--rose); }
+  label { display: grid; gap: .25rem; color: var(--muted); font-size: .85rem; }
+  input, select { min-width: 0; width: 100%; font-size: 1rem; }
+  .ledger { border: 1px solid var(--line); border-radius: .7rem; }
+  .rank-summary { display: grid; grid-template-columns: 1.15fr .8fr 1.05fr 1fr; min-height: 53px; padding: .6rem; }
+  .rank-summary > span { min-width: 0; overflow-wrap: anywhere; }
+  .rank-header { border-radius: .7rem .7rem 0 0; background: var(--table-header); color: var(--muted); font-size: .8rem; font-weight: 700; min-height: auto; }
+  .ledger summary:focus-visible { outline-offset: -3px; }
+  .ledger > div > p { padding: .75rem; }
+  summary { list-style: none; border-top: 1px solid var(--line); }
+  summary::-webkit-details-marker { display: none; }
+  summary .ticker::before { content: "+"; color: var(--mint); margin-right: .4rem; }
+  details[open] > summary .ticker::before { content: "−"; }
+  .ticker { font-weight: 750; overflow-wrap: anywhere; }
+  .score { color: var(--lime); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .below { color: var(--mint); }
+  .above { color: var(--rose); }
+  .detail { background: var(--detail); border-radius: .7rem; margin: 0 .35rem .7rem; padding: .75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .detail-wide { grid-column: 1 / -1; }
+  .detail h3 { margin: 0 0 .4rem; font-size: 1rem; }
+  .detail-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
+  .detail-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .chart-detail { display: grid; gap: .25rem; }
+  .sparkline { display: block; width: 100%; max-width: 20rem; height: 1.75rem; color: var(--muted); }
+  .sparkline[data-trend="increased"] { color: var(--mint); }
+  .sparkline[data-trend="decreased"] { color: var(--rose); }
+  .chart-detail .sparkline { height: 3.75rem; margin: .25rem 0; }
+  [data-view="chart"] .rank-summary { grid-template-columns: .72fr 1.88fr .8fr; }
+  [data-view="chart"] .rank-summary > :nth-child(2) { padding-inline-end: clamp(.5rem, 2vw, 1.25rem); }
+  #potential-allocation .rank-summary { grid-template-columns: .8fr 1fr 1.5fr 1.15fr; }
+  #intrinsic-value .rank-summary { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .source-warning { margin-top: .35rem; color: var(--rose); font-size: .85rem; }
+  .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .fields div { background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; padding: .4rem .55rem; }
+  .fields dd { margin-bottom: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .factor { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3.5rem; align-items: center; gap: .4rem; padding: .2rem 0; font-size: .84rem; }
+  .factor span:last-child { text-align: right; }
+  dl { margin: 0; font-size: .86rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0 0 .4rem; overflow-wrap: anywhere; white-space: pre-line; }
+  footer { margin: 1.25rem 0 2.5rem; font-size: .85rem; color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 630px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    #leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .detail { grid-template-columns: 1fr; }
+    .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fields div { padding: .35rem .45rem; }
+    .rank-summary { gap: .3rem; grid-template-columns: 1.05fr .65fr 1fr 1fr; font-size: .81rem; }
+  }
+</style>
+<script>
+  const themeKey = 'iwb-stock-sheet-theme';
+  const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+  let themePreference = 'system';
+  try {
+    const savedTheme = localStorage.getItem(themeKey);
+    if (savedTheme === 'light' || savedTheme === 'dark') themePreference = savedTheme;
+  } catch (error) {
+    console.warn('Theme preference could not be loaded.', error);
+  }
+  function applyTheme() {
+    const root = document.documentElement;
+    root.dataset.theme = themePreference === 'system' ? (deviceTheme.matches ? 'dark' : 'light') : themePreference;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+    for (const button of document.querySelectorAll('#theme button')) {
+      button.setAttribute('aria-pressed', String(button.value === root.dataset.theme));
+    }
+  }
+  applyTheme();
+  deviceTheme.addEventListener('change', applyTheme);
+</script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Market dashboard · Google Sheets</p>
+    <div class="title-row">
+      <h2 class="site-title">IWB STOCK SHEET <span id="sheet-version" hidden></span></h2>
+      <div class="theme-control" id="theme" role="group" aria-label="Appearance">
+        <button type="button" value="light" aria-label="Light theme" title="Light theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        </button>
+        <button type="button" value="dark" aria-label="Dark theme" title="Dark theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.2A8.5 8.5 0 0 1 10.8 3.2 8.5 8.5 0 1 0 20.8 13.2Z"></path></svg>
+        </button>
+      </div>
+    </div>
+    <p class="muted">Company score cards, potential allocations, and intrinsic value calculations.</p>
+    <div class="source">
+      <a id="sheet" href="https://docs.google.com/spreadsheets/d/1mMh-_tf5qy-XdSMjIBdYQSPHjjtI06op2M4KutDjysY/edit#gid=0" target="_blank" rel="noopener noreferrer">Open source Sheet ↗</a>
+      <div class="refresh-group">
+        <button id="refresh" type="button">Refresh data</button>
+        <p id="status" role="status">Loading the Main Score Card from Google Sheets…</p>
+      </div>
+    </div>
+  </header>
+  <div id="dashboard" hidden>
+    <details class="source-notes" id="sheet-notes">
+      <summary>Sheet notes</summary>
+      <div id="sheet-notes-content"></div>
+    </details>
+    <div class="dashboard-tools">
+      <div id="section-tabs" role="tablist" aria-label="Main Score Card sections">
+        <button type="button" id="scores-tab" role="tab" aria-controls="company-scores" aria-selected="true">Scores</button>
+        <button type="button" id="allocation-tab" role="tab" aria-controls="potential-allocation" aria-selected="false" tabindex="-1">Allocation</button>
+        <button type="button" id="valuation-tab" role="tab" aria-controls="intrinsic-value" aria-selected="false" tabindex="-1">Intrinsic value</button>
+      </div>
+      <label>Ticker search · all three sections<input id="search" type="search" placeholder="e.g. VOO, NVDA" autocomplete="off"></label>
+    </div>
+    <section class="panel dashboard-section" id="company-scores" role="tabpanel" aria-labelledby="scores-tab" tabindex="0" data-view="scores">
+      <h2 class="section-title" id="company-title">MAIN COMPANY SCORE CARD</h2>
+      <p class="section-description muted">Company ratings, six-month charts, and distances from fair value and the 125-day moving average.</p>
+      <div class="stats" aria-label="Scorecard overview" role="group">
+        <div class="card"><small>Scored tickers</small><strong id="total"></strong><small>Stocks and ETFs</small></div>
+        <div class="card"><small>Highest score</small><strong id="highest"></strong><small id="highest-note"></small></div>
+        <div class="card"><small>Average score</small><strong id="average"></strong><small>Out of 100</small></div>
+        <div class="card"><small>Below fair value</small><strong id="below"></strong><small id="below-note"></small></div>
+      </div>
+      <div class="section-head"><h3 class="subheading">Score leaders</h3><small>Top five · select a ticker for details</small></div>
+      <div id="leaders"></div>
+      <h3 class="subheading">Benchmarks</h3>
+      <div class="benchmarks" id="benchmarks"></div>
+      <div class="section-head"><h3 class="subheading">Ticker rankings</h3><small id="rankings-count" role="status"></small></div>
+      <div class="views" id="views" role="group" aria-label="Ranking view">
+        <button type="button" data-view="scores" aria-pressed="true">Scores</button>
+        <button type="button" data-view="chart" aria-pressed="false">6-month charts</button>
+      </div>
+      <p id="chart-status" role="status" hidden></p>
+      <div class="filters">
+        <label>Fair value<select id="filter"><option value="all">All valuations</option><option value="below">Below</option><option value="above">Above</option><option value="at">At fair value</option><option value="missing">Not listed</option></select></label>
+        <label>Sort scores by<select id="sort"><option value="score">Highest score</option><option value="fair">Lowest vs. fair value</option><option value="dma">Lowest vs. 125-DMA</option><option value="ticker">Ticker A–Z</option></select></label>
+      </div>
+      <div class="ledger">
+        <div class="rank-summary rank-header" id="rank-columns" aria-hidden="true"></div>
+        <div id="rankings"></div>
+      </div>
+    </section>
+    <section class="panel dashboard-section" id="potential-allocation" role="tabpanel" aria-labelledby="allocation-tab" tabindex="0" hidden>
+      <div class="section-head"><h2 class="section-title" id="allocation-title">POTENTIAL ALLOCATION SECTION</h2><small id="allocations-count" role="status"></small></div>
+      <p class="section-description muted">The Sheet’s allocation notes in source order. Select a ticker for sizing, durations, strikes, and speculative trades.</p>
+      <details class="source-notes" id="allocation-notes">
+        <summary>Allocation key &amp; watchlist notes</summary>
+        <div id="allocation-notes-content"></div>
+      </details>
+      <div class="ledger">
+        <div class="rank-summary rank-header" aria-hidden="true"><span>Ticker</span><span>Buy shares</span><span>Sell puts</span><span>Buy calls</span></div>
+        <div id="allocations"></div>
+      </div>
+    </section>
+    <section class="panel dashboard-section" id="intrinsic-value" role="tabpanel" aria-labelledby="valuation-tab" tabindex="0" hidden>
+      <div class="section-head"><h2 class="section-title" id="intrinsic-title">INTRINSIC VALUE CALCULATION SECTION</h2><small id="valuations-count" role="status"></small></div>
+      <p class="section-description muted">Compare delayed prices with the Sheet’s estimates. Select a ticker to see the inputs and update date.</p>
+      <div class="filters single">
+        <label>Sort valuations by<select id="valuation-sort"><option value="sheet">Sheet order</option><option value="ratio">Lowest price / IV</option><option value="ticker">Ticker A–Z</option></select></label>
+      </div>
+      <div class="ledger">
+        <div class="rank-summary rank-header" aria-hidden="true"><span>Ticker</span><span>Delayed price</span><span>Intrinsic value</span><span>Price / IV</span></div>
+        <div id="valuations"></div>
+      </div>
+    </section>
+  </div>
+  <footer>Source: Main Score Card. Quotes are delayed. Valuations and allocation notes are the Sheet’s estimates and are not financial advice. A dash marks an unavailable value.</footer>
+</main>
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const sectionTabs = Array.from($('section-tabs').querySelectorAll('[role="tab"]'));
+  const sheetRoot = new URL('.', $('sheet').href);
+  const endpoint = new URL('export?format=csv&gid=0', sheetRoot);
+  const chartEndpoint = new URL('htmlview/sheet?headers=false&gid=0&range=A%3AB', sheetRoot);
+  const factors = [['Valuation', 20], ['EPS growth', 20], ['Growth durability', 10], ['Moat', 20], ['Execution risk', 10], ['Economy', 20]];
+  const allocationLabels = ['Buy shares', 'Sell puts', 'Max sold puts across all tickers', 'Buy calls', 'Speculative trade'];
+  const valuationLabels = ['TTM EPS', 'P/E with no growth', 'EPS growth (%)', '1g', 'Average AAA bond yield', 'Expected AAA bond yield', 'Estimated intrinsic value', 'Delayed price', 'Price / intrinsic value'];
+  const viewColumns = {
+    scores: ['Ticker', 'Score', 'Distance From 125-DMA', '% From Fair Value'],
+    chart: ['Ticker', '6-month trend', 'Score']
+  };
+  let data = [];
+  let charts = new Map();
+  let chartState = 'loading';
+  let chartError = '';
+
+  function parseCSV(text) {
+    const records = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+        else quoted = !quoted;
+      } else if (!quoted && (ch === ',' || ch === '\r' || ch === '\n')) {
+        row.push(field);
+        field = '';
+        if (ch !== ',') {
+          records.push(row);
+          row = [];
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+        }
+      } else field += ch;
+    }
+    if (quoted) throw new Error('Google Sheets returned an incomplete CSV response.');
+    if (row.length || field) records.push([...row, field]);
+    return records;
+  }
+
+  function readNumber(text, max) {
+    const trimmed = text?.trim() ?? '';
+    const n = Number(trimmed);
+    return trimmed && Number.isFinite(n) && n >= 0 && n <= max ? n : null;
+  }
+
+  function readGap(text) {
+    const match = /^\s*(\d+(?:\.\d+)?)\s*%\s*(above|below)\s*$/i.exec(text ?? '');
+    if (!match) return null;
+    const n = Number(match[1]);
+    return n === 0 ? 0 : n * (match[2].toLowerCase() === 'below' ? -1 : 1);
+  }
+
+  function isScoreHeader(row) {
+    return /^stock$/i.test(row[0]?.trim()) && /total\s+score/i.test(row[10] ?? '');
+  }
+
+  function readScorecard(text) {
+    const records = parseCSV(text.replace(/^\uFEFF/, ''));
+    const headerIndex = records.findIndex(isScoreHeader);
+    const header = records[headerIndex]?.map(cell => cell.trim().replace(/\s+/g, ' '));
+    if (!header || !/fair value/i.test(header[3] ?? '') || !/^date updated$/i.test(header[18] ?? '')
+        || !/estimated intrinsic value/i.test(header[26] ?? '') || !/% of iv/i.test(header[28] ?? '')) {
+      throw new Error('The scorecard columns could not be recognized.');
+    }
+    const tickers = [];
+    const benchmarks = [];
+    const notes = [];
+    const allocationNotes = [];
+    function addNotes(row) {
+      if (row[11]) allocationNotes.push(row[11]);
+      const note = row.filter((cell, i) => i !== 11 && cell).join('\n');
+      if (note) notes.push(note);
+    }
+    records.slice(0, headerIndex).forEach(row => addNotes(row.map(cell => cell.trim())));
+    for (const raw of records.slice(headerIndex + 1)) {
+      if (isScoreHeader(raw)) continue;
+      const row = raw.map(cell => cell.trim());
+      const [ticker = '', chartCell, dma, fair] = row;
+      const score = readNumber(row[10], 100);
+      if (score === null || !/^[A-Z0-9][A-Z0-9./-]{0,19}$/.test(ticker)) {
+        if (ticker && /^\d+(?:\.\d+)?%?$/.test(chartCell ?? '') && !row.slice(2).some(Boolean)) {
+          benchmarks.push([ticker, chartCell]);
+        } else addNotes(row);
+        continue;
+      }
+      const disagreements = [[11, 'L'], [17, 'R'], [19, 'T'], [29, 'AD']]
+        .filter(([i]) => row[i] && row[i] !== ticker)
+        .map(([i, col]) => `${col}: ${row[i]}`);
+      tickers.push({
+        ticker, score, dma: readGap(dma), fair: readGap(fair), dmaText: dma, fairText: fair, chartCell,
+        factors: factors.map(([, max], i) => readNumber(row[i + 4], max)),
+        allocations: row.slice(12, 17), allocationTicker: row[11], date: row[18], dateTicker: row[17],
+        valuation: row.slice(20, 29), valuationTicker: row[19], disagreements
+      });
+    }
+    if (!tickers.length) throw new Error('No scored tickers were found.');
+    return { tickers, benchmarks, notes, allocationNotes };
+  }
+
+  function readSheetView(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    return template.content;
+  }
+
+  function renderSheetVersion(view) {
+    const title = view.querySelector('title')?.textContent ?? '';
+    const version = title.match(/\bv\d+(?:\.\d+)+\b/i)?.[0] ?? '';
+    $('sheet-version').textContent = version;
+    $('sheet-version').hidden = !version;
+    document.title = `IWB STOCK SHEET${version ? ` ${version}` : ''}`;
+  }
+
+  function chartTrend(d) {
+    const coordinates = d.match(/[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/g);
+    if (!coordinates || coordinates.length < 4 || coordinates.length % 2 !== 0) return '';
+    const startY = Number(coordinates[1]);
+    const endY = Number(coordinates[coordinates.length - 1]);
+    if (!Number.isFinite(startY) || !Number.isFinite(endY)) return '';
+    // SVG y increases downward, so a smaller ending y means the value rose.
+    return endY < startY ? 'increased' : endY > startY ? 'decreased' : 'unchanged';
+  }
+
+  function readCharts(view, tickers) {
+    const knownTickers = new Set(tickers.map(x => x.ticker));
+    const result = new Map();
+    for (const row of view.querySelectorAll('tr')) {
+      const offset = row.cells[0]?.tagName === 'TH' ? 1 : 0;
+      const tickerCell = row.cells[offset];
+      const chartCell = row.cells[offset + 1];
+      const ticker = tickerCell?.textContent.trim();
+      if (!knownTickers.has(ticker)) continue;
+      const svg = chartCell?.querySelector('svg');
+      const width = Number(svg?.getAttribute('width'));
+      const height = Number(svg?.getAttribute('height'));
+      const d = svg?.querySelector('path')?.getAttribute('d');
+      if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0 && /^M[ML0-9eE+.,\s-]+$/.test(d ?? '')) {
+        result.set(ticker, { width, height, d, trend: chartTrend(d) });
+      }
+    }
+    if (!result.size) throw new Error('No six-month charts were found in the Sheet view.');
+    return result;
+  }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function meter(value, max, label) {
+    const node = element('meter');
+    node.max = max;
+    node.value = value;
+    node.setAttribute('aria-label', `${label}: ${value} of ${max}`);
+    return node;
+  }
+  function valueCell(label, value, className) {
+    const node = element('span', undefined, value ? className : 'muted');
+    node.append(element('span', `${label}: `, 'sr-only'), value || '—');
+    return node;
+  }
+  function gapValue(n, source) {
+    return n === null ? source : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`;
+  }
+  function gap(n, label, source) {
+    const node = valueCell(label, gapValue(n, source), n < 0 ? 'below' : n > 0 ? 'above' : '');
+    if (source) node.title = `${label}: ${source}`;
+    return node;
+  }
+  function createChartCell(x) {
+    const node = element('span');
+    node.dataset.chartTicker = x.ticker;
+    node.dataset.chartCell = x.chartCell ?? '';
+    renderChart(node);
+    return node;
+  }
+  function renderChart(node) {
+    const ticker = node.dataset.chartTicker;
+    const plot = charts.get(ticker);
+    if (!plot) {
+      const fallback = node.dataset.chartCell || (chartState === 'loading' ? 'Loading…' : '');
+      node.replaceChildren(valueCell('Six-month chart', fallback, 'muted'));
+      return;
+    }
+    // Keep only chart geometry; never mount SVG markup or styles from the source.
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'sparkline');
+    svg.setAttribute('data-trend', plot.trend);
+    svg.setAttribute('viewBox', `0 0 ${plot.width} ${plot.height}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${ticker} six-month chart: ${plot.trend ? `${plot.trend} from start to finish` : 'direction unavailable'}`);
+    const line = document.createElementNS(svgNS, 'path');
+    line.setAttribute('d', plot.d);
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', 'currentColor');
+    line.setAttribute('stroke-width', '1.5');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.append(line);
+    node.replaceChildren(svg);
+  }
+  function renderChartStatus() {
+    const status = $('chart-status');
+    status.hidden = $('company-scores').dataset.view !== 'chart' && chartState !== 'error';
+    status.toggleAttribute('data-error', chartState === 'error');
+    status.textContent = chartState === 'error' ? `Six-month charts could not load. ${chartError}`
+      : chartState === 'loading' ? 'Loading the original six-month charts from Google Sheets…'
+      : `${charts.size} of ${data.length} tickers have six-month charts. Green = up, red = down, gray = flat or unavailable. Each chart is scaled separately.`;
+  }
+  const byTicker = (a, b) => a.ticker.localeCompare(b.ticker, 'en');
+  const byScore = (a, b) => b.score - a.score || byTicker(a, b);
+  const byValue = get => (a, b) => (get(a) ?? Infinity) - (get(b) ?? Infinity) || byScore(a, b);
+  const priceRatio = x => readNumber(x.valuation[8]?.replace(/%$/, ''), Infinity);
+  function category(n) { return n === null ? 'missing' : n < 0 ? 'below' : n > 0 ? 'above' : 'at'; }
+
+  function renderNotes(id, notes) {
+    $(`${id}-content`).replaceChildren(...notes.map(note => element('p', note)));
+    $(id).hidden = !notes.length;
+  }
+  function renderReference({ benchmarks, notes, allocationNotes }) {
+    $('benchmarks').replaceChildren(...benchmarks.map(([label, value]) => {
+      const item = element('div', undefined, 'benchmark');
+      item.append(element('span', label), element('strong', value));
+      return item;
+    }));
+    renderNotes('sheet-notes', notes);
+    renderNotes('allocation-notes', allocationNotes);
+  }
+
+  function showSection(id, updateUrl = false) {
+    const active = sectionTabs.find(tab => tab.getAttribute('aria-controls') === id) || sectionTabs[0];
+    const panelId = active.getAttribute('aria-controls');
+    const changed = $(panelId).hidden;
+    for (const tab of sectionTabs) {
+      const selected = tab === active;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      $(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+    if (updateUrl && location.hash !== `#${panelId}`) history.pushState(null, '', `#${panelId}`);
+    if (changed && $('dashboard').getBoundingClientRect().top < 0) $('dashboard').scrollIntoView();
+    return active;
+  }
+
+  function focusTicker(id, ticker) {
+    const row = Array.from($(id).children).find(node => node.dataset.ticker === ticker);
+    if (!row) return false;
+    row.open = true;
+    const summary = row.firstElementChild;
+    summary.scrollIntoView({ block: 'center' });
+    summary.focus({ preventScroll: true });
+    return true;
+  }
+
+  function renderOverview() {
+    const ranked = [...data].sort(byScore);
+    const top = ranked[0].score;
+    $('total').textContent = data.length;
+    $('highest').textContent = top;
+    $('highest-note').textContent = ranked.filter(x => x.score === top).map(x => x.ticker).join(', ');
+    $('average').textContent = (data.reduce((sum, x) => sum + x.score, 0) / data.length).toFixed(1);
+    $('below').textContent = data.filter(x => x.fair !== null && x.fair < 0).length;
+    $('below-note').textContent = `Of ${data.filter(x => x.fair !== null).length} with estimates`;
+    $('leaders').replaceChildren(...ranked.slice(0, 5).map(x => {
+      const button = element('button', undefined, 'leader');
+      button.type = 'button';
+      const title = element('span');
+      title.append(element('span', x.ticker), element('span', x.score, 'score'));
+      button.append(title, meter(x.score, 100, x.ticker));
+      button.addEventListener('click', () => {
+        $('search').value = x.ticker;
+        $('filter').value = 'all';
+        renderSections();
+        focusTicker('rankings', x.ticker);
+      });
+      return button;
+    }));
+  }
+
+  function tickerRow(x, opened, label, cells, content) {
+    const node = element('details');
+    node.dataset.ticker = x.ticker;
+    node.open = opened;
+    const summary = element('summary', undefined, 'rank-summary');
+    summary.append(element('span', label, 'ticker'), ...cells);
+    node.append(summary);
+    function renderDetail() {
+      if (!node.open || node.childElementCount > 1) return;
+      const detail = element('div', undefined, 'detail');
+      detail.append(...content());
+      node.append(detail);
+    }
+    node.addEventListener('toggle', renderDetail);
+    renderDetail();
+    return node;
+  }
+
+  function dated(x) {
+    return x.dateTicker && x.dateTicker !== x.ticker
+      ? `Sheet update for ${x.dateTicker}: ${x.date || '—'}`
+      : `Sheet updated: ${x.date || '—'}`;
+  }
+  function tickerLink(ticker, id, section, label) {
+    const link = element('a', label);
+    link.href = `#${section}`;
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showSection(section, true);
+      focusTicker(id, ticker);
+    });
+    return link;
+  }
+  function ranking(x, opened, view) {
+    const score = valueCell('Score', `${x.score}/100`, 'score');
+    const cells = view === 'chart' ? [createChartCell(x), score]
+      : [score, gap(x.dma, 'Vs. 125-day moving average', x.dmaText), gap(x.fair, '% From Fair Value', x.fairText)];
+    return tickerRow(x, opened, x.ticker, cells, () => {
+      const trend = element('div', undefined, 'chart-detail');
+      trend.append(element('h3', 'Six-month chart'), createChartCell(x), element('small', dated(x)));
+      const factorList = element('div');
+      factorList.append(element('h3', 'Score breakdown'));
+      if (x.factors.every(n => n === null)) factorList.append(element('p', 'Not listed on the Sheet.', 'muted'));
+      else factors.forEach(([label, max], i) => {
+        const n = x.factors[i];
+        const line = element('div', undefined, 'factor');
+        line.append(element('span', label), n === null ? element('span') : meter(n, max, label), element('span', n === null ? '—' : `${n}/${max}`, 'muted'));
+        factorList.append(line);
+      });
+      const links = element('div', undefined, 'detail-links detail-wide');
+      links.append(tickerLink(x.ticker, 'allocations', 'potential-allocation', `View ${x.ticker} allocation`),
+        tickerLink(x.ticker, 'valuations', 'intrinsic-value', `View ${x.ticker} intrinsic value`));
+      const content = [trend, factorList];
+      if (view === 'chart') {
+        content.push(dataFields(['Distance From 125-DMA', '% From Fair Value'], [gapValue(x.dma, x.dmaText), gapValue(x.fair, x.fairText)]));
+      }
+      return [...content, links];
+    });
+  }
+
+  function dataFields(labels, values) {
+    const list = element('dl', undefined, 'fields detail-wide');
+    labels.forEach((label, i) => {
+      const field = element('div');
+      field.append(element('dt', label), element('dd', values[i] || '—'));
+      list.append(field);
+    });
+    return list;
+  }
+  function allocationRow(x, opened) {
+    const preview = [0, 1, 3].map(i => valueCell(allocationLabels[i], x.allocations[i]?.split(/\r?\n/, 1)[0]));
+    return tickerRow(x, opened, x.allocationTicker || x.ticker, preview, () => [
+      element('h3', 'Allocation notes from the Sheet', 'detail-wide'),
+      dataFields(allocationLabels, x.allocations)
+    ]);
+  }
+  function valuationRow(x, opened) {
+    const [intrinsic, price, ratio] = x.valuation.slice(6);
+    const cells = [valueCell('Delayed price', price), valueCell('Estimated intrinsic value', intrinsic), valueCell('Price / intrinsic value', ratio)];
+    return tickerRow(x, opened, x.valuationTicker || x.ticker, cells, () => {
+      const content = [element('small', dated(x), 'detail-wide'), dataFields(valuationLabels, x.valuation)];
+      if (x.disagreements.length) content.push(element('p', `The Sheet lists a different ticker in ${x.disagreements.join(', ')}.`, 'source-warning detail-wide'));
+      return content;
+    });
+  }
+
+  function matchingRows(label = 'ticker') {
+    const query = $('search').value.trim().toUpperCase();
+    return data.filter(x => x.ticker.includes(query) || x[label]?.toUpperCase().includes(query));
+  }
+  function renderRows(id, rows, rowView) {
+    const list = $(id);
+    const opened = new Set(Array.from(list.querySelectorAll('details[open]'), node => node.dataset.ticker));
+    $(`${id}-count`).textContent = `${rows.length} of ${data.length} tickers`;
+    list.replaceChildren(...(rows.length ? rows.map(x => rowView(x, opened.has(x.ticker)))
+      : [element('p', 'No tickers match.', 'muted')]));
+  }
+  function renderRankings() {
+    const filter = $('filter').value;
+    const view = $('company-scores').dataset.view;
+    const compare = { score: byScore, fair: byValue(x => x.fair), dma: byValue(x => x.dma), ticker: byTicker };
+    const rows = matchingRows().filter(x => filter === 'all' || category(x.fair) === filter).sort(compare[$('sort').value]);
+    $('rank-columns').replaceChildren(...viewColumns[view].map(label => element('span', label)));
+    renderRows('rankings', rows, (x, opened) => ranking(x, opened, view));
+    renderChartStatus();
+  }
+  function renderValuations() {
+    const rows = matchingRows('valuationTicker');
+    const sort = $('valuation-sort').value;
+    if (sort === 'ratio') rows.sort(byValue(priceRatio));
+    else if (sort === 'ticker') rows.sort((a, b) => (a.valuationTicker || a.ticker).localeCompare(b.valuationTicker || b.ticker, 'en'));
+    renderRows('valuations', rows, valuationRow);
+  }
+  function renderSections() {
+    renderRankings();
+    renderRows('allocations', matchingRows('allocationTicker'), allocationRow);
+    renderValuations();
+  }
+
+  async function fetchText(url, type) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: controller.signal });
+      if (!response.ok) throw new Error(`Google Sheets returned HTTP ${response.status}.`);
+      if (!response.headers.get('content-type')?.includes(type)) throw new Error('Google Sheets did not return the expected format. Check the Sheet’s sharing settings.');
+      return await response.text();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  function errorReason(error) {
+    if (error.name === 'AbortError') return 'The request timed out.';
+    if (error instanceof TypeError) {
+      return location.protocol === 'file:' ? 'Open the dashboard from a web server; Google Sheets does not allow requests from a local file.'
+        : 'Check your connection and the Sheet’s sharing settings.';
+    }
+    return error.message;
+  }
+  async function refresh() {
+    const status = $('status');
+    const refreshButton = $('refresh');
+    delete status.dataset.error;
+    status.textContent = 'Loading the Main Score Card from Google Sheets…';
+    refreshButton.disabled = true;
+    try {
+      const card = readScorecard(await fetchText(endpoint, 'text/csv'));
+      data = card.tickers;
+      charts = new Map();
+      chartState = 'loading';
+      renderOverview();
+      renderReference(card);
+      renderSections();
+      if ($('dashboard').hidden) {
+        showSection(location.hash.slice(1));
+        $('dashboard').hidden = false;
+      }
+      status.textContent = `Last fetched ${new Date().toLocaleString()}`;
+      try {
+        const view = readSheetView(await fetchText(chartEndpoint, 'text/html'));
+        renderSheetVersion(view);
+        charts = readCharts(view, data);
+        chartState = 'ready';
+      } catch (error) {
+        chartState = 'error';
+        chartError = errorReason(error);
+      }
+      renderChartStatus();
+      $('rankings').querySelectorAll('[data-chart-ticker]').forEach(renderChart);
+    } catch (error) {
+      status.dataset.error = '';
+      status.textContent = `${$('dashboard').hidden ? 'Could not load the scorecard.' : 'Refresh failed; showing the previous data.'} ${errorReason(error)}`;
+    } finally {
+      refreshButton.disabled = false;
+    }
+  }
+  applyTheme();
+  $('theme').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    themePreference = button.value;
+    applyTheme();
+    try {
+      localStorage.setItem(themeKey, themePreference);
+    } catch (error) {
+      console.warn('Theme preference could not be saved.', error);
+    }
+  });
+  $('refresh').addEventListener('click', refresh);
+  $('search').addEventListener('input', renderSections);
+  $('filter').addEventListener('change', renderRankings);
+  $('sort').addEventListener('change', renderRankings);
+  $('valuation-sort').addEventListener('change', renderValuations);
+  for (const tab of sectionTabs) {
+    tab.addEventListener('click', () => showSection(tab.getAttribute('aria-controls'), true));
+  }
+  $('section-tabs').addEventListener('keydown', event => {
+    const current = sectionTabs.indexOf(event.target);
+    if (current < 0) return;
+    const last = sectionTabs.length - 1;
+    const next = { ArrowLeft: current === 0 ? last : current - 1, ArrowRight: current === last ? 0 : current + 1, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    showSection(sectionTabs[next].getAttribute('aria-controls'), true).focus();
+  });
+  window.addEventListener('hashchange', () => showSection(location.hash.slice(1)));
+  $('views').addEventListener('click', event => {
+    const button = event.target.closest('button[data-view]');
+    if (!button) return;
+    $('company-scores').dataset.view = button.dataset.view;
+    for (const tab of $('views').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab === button));
+    renderRankings();
+  });
+  refresh();
+</script>
+</body>
+</html>
