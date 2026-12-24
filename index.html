@@ -49,8 +49,12 @@
   :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
   .refresh-group { display: flex; align-items: center; gap: .6rem; min-width: 0; }
   #refresh { flex-shrink: 0; min-height: 36px; padding: .3rem .6rem; font-size: .875rem; }
-  #status { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
-  #status[data-error] { color: var(--rose); }
+  .fetch-status { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+  .fetch-status[data-error] { color: var(--rose); }
+  .sheet-nav { display: flex; flex-wrap: wrap; gap: .45rem; margin: -1rem 0 1rem; }
+  .sheet-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); color: var(--text); text-decoration: none; }
+  .sheet-nav a:hover { border-color: var(--mint); }
+  .sheet-nav [aria-current] { background: var(--mint); border-color: var(--mint); color: var(--bg); font-weight: 700; }
   .dashboard-tools { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: .5rem 0; display: flex; flex-wrap: wrap; align-items: end; gap: .55rem 1rem; }
   #section-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
   #section-tabs button { padding: .5rem .65rem; border-radius: .55rem .55rem 0 0; background: var(--panel); font-size: .88rem; }
@@ -58,10 +62,17 @@
   #section-tabs [aria-selected="true"] { border-color: var(--mint); background: var(--mint); color: var(--bg); font-weight: 700; }
   .dashboard-tools label { flex: 1 1 13rem; }
   .dashboard-section { border-top: 3px solid var(--section-accent, var(--mint)); }
-  #potential-allocation { --section-accent: var(--blue); }
+  #potential-allocation, #allocation-structure { --section-accent: var(--blue); }
   #intrinsic-value { --section-accent: var(--rose); }
   .section-title { color: var(--section-accent, var(--mint)); }
   .section-description { margin: .35rem 0 .9rem; }
+  .structure-note { margin: .55rem 0; }
+  .structure-scroll { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: .7rem; }
+  .structure-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .structure-table th, .structure-table td { padding: .55rem .65rem; text-align: left; border-bottom: 1px solid var(--line); }
+  .structure-table th { background: var(--table-header); }
+  .structure-table tbody tr:last-child > * { border-bottom: 0; }
+  .structure-table [data-current] { background: var(--blue); color: var(--bg); font-weight: 700; }
   .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
   .card, .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 1rem; }
   .card { padding: .95rem 1.05rem; }
@@ -184,10 +195,16 @@
       <a id="sheet" href="https://docs.google.com/spreadsheets/d/1mMh-_tf5qy-XdSMjIBdYQSPHjjtI06op2M4KutDjysY/edit#gid=0" target="_blank" rel="noopener noreferrer">Open source Sheet ↗</a>
       <div class="refresh-group">
         <button id="refresh" type="button">Refresh data</button>
-        <p id="status" role="status">Loading the Main Score Card from Google Sheets…</p>
+        <p id="status" class="fetch-status" role="status">Loading the Main Score Card from Google Sheets…</p>
+        <p id="structure-status" class="fetch-status" role="status" hidden></p>
       </div>
     </div>
   </header>
+  <nav class="sheet-nav" aria-label="Spreadsheet views">
+    <a href="#main-score-card" id="scorecard-link" aria-current="true">Main Score Card</a>
+    <a href="#allocation-structure" id="structure-link">Allocation Structure</a>
+  </nav>
+  <div id="main-score-card">
   <div id="dashboard" hidden>
     <details class="source-notes" id="sheet-notes">
       <summary>Sheet notes</summary>
@@ -253,7 +270,13 @@
       </div>
     </section>
   </div>
-  <footer>Source: Main Score Card. Quotes are delayed. Valuations and allocation notes are the Sheet’s estimates and are not financial advice. A dash marks an unavailable value.</footer>
+  </div>
+  <section class="panel dashboard-section" id="allocation-structure" aria-labelledby="structure-title" hidden>
+    <h2 class="section-title" id="structure-title">Allocation Structure</h2>
+    <p class="section-description muted">Market conditions and portfolio allocation scenarios from the Sheet.</p>
+    <div id="structure-content"></div>
+  </section>
+  <footer>Source: <span id="source-tab">Main Score Card</span>. <span id="scorecard-disclaimer">Quotes are delayed. Valuations and allocation notes are the Sheet’s estimates and are not financial advice. A dash marks an unavailable value.</span></footer>
 </main>
 <script>
   'use strict';
@@ -262,6 +285,8 @@
   const sheetRoot = new URL('.', $('sheet').href);
   const endpoint = new URL('export?format=csv&gid=0', sheetRoot);
   const chartEndpoint = new URL('htmlview/sheet?headers=false&gid=0&range=A%3AB', sheetRoot);
+  const structureGid = '767372369';
+  const structureEndpoint = new URL(`htmlview/sheet?headers=false&gid=${structureGid}`, sheetRoot);
   const factors = [['Valuation', 20], ['EPS growth', 20], ['Growth durability', 10], ['Moat', 20], ['Execution risk', 10], ['Economy', 20]];
   const allocationLabels = ['Buy shares', 'Sell puts', 'Max sold puts across all tickers', 'Buy calls', 'Speculative trade'];
   const valuationLabels = ['TTM EPS', 'P/E with no growth', 'EPS growth (%)', '1g', 'Average AAA bond yield', 'Expected AAA bond yield', 'Estimated intrinsic value', 'Delayed price', 'Price / intrinsic value'];
@@ -394,6 +419,10 @@
   let charts = new Map();
   let chartState = 'loading';
   let chartError = '';
+  let structureActive = false;
+  let structureLoaded = false;
+  let structureLoading = false;
+  let scorecardLoading = false;
 
   function parseCSV(text) {
     const records = [];
@@ -482,6 +511,84 @@
     const template = document.createElement('template');
     template.innerHTML = html;
     return template.content;
+  }
+
+  function readAllocationStructure(view) {
+    const highlighted = new Set();
+    // Google Sheets regenerates class names; the tab's legend identifies selections by their blue fill.
+    for (const style of view.querySelectorAll('style')) {
+      for (const [, name, rules] of style.textContent.matchAll(/\.waffle\s+\.(s\d+)\s*\{([^}]+)\}/g)) {
+        if (/\bbackground-color\s*:\s*#c9daf8\s*(?:;|$)/i.test(rules)) highlighted.add(name);
+      }
+    }
+    const rows = Array.from(view.querySelectorAll('table.waffle tr'), row =>
+      Array.from(row.querySelectorAll('td'), cell => ({
+        text: cell.textContent.trim(),
+        current: Array.from(cell.classList).some(name => highlighted.has(name))
+      }))
+    ).filter(row => row.some(cell => cell.text));
+    const scoreIndex = rows.findIndex(row => /^current big 4 score\b/i.test(row[0]?.text));
+    const allocationIndex = rows.findIndex(row => /^allocation structure based on big 4\b/i.test(row[0]?.text));
+    if (scoreIndex < 0 || allocationIndex <= scoreIndex) {
+      throw new Error('The Allocation Structure tables could not be recognized.');
+    }
+    function readTable([title, headers, ...body], width) {
+      const heading = headers?.slice(1, width + 1);
+      if (heading?.length !== width || heading.some(cell => !cell.text)) {
+        throw new Error(`The columns for ${title[0].text} could not be recognized.`);
+      }
+      const entries = body.filter(row => row[0]?.text && row.slice(1, width + 1).some(cell => cell.text));
+      if (!entries.length || entries.some(row => row.length <= width)) {
+        throw new Error(`The rows for ${title[0].text} could not be recognized.`);
+      }
+      return {
+        title: title[0].text,
+        headers: ['Scenario', ...heading.map(cell => cell.text)],
+        rows: entries.map(row => row.slice(0, width + 1)),
+        notes: body.filter(row => !entries.includes(row)).flatMap(row => row.map(cell => cell.text).filter(Boolean))
+      };
+    }
+    return {
+      notes: rows.slice(0, scoreIndex).flatMap(row => row.map(cell => cell.text).filter(Boolean)),
+      tables: [readTable(rows.slice(scoreIndex, allocationIndex), 4), readTable(rows.slice(allocationIndex), 7)]
+    };
+  }
+
+  function renderAllocationStructure({ notes, tables }) {
+    const note = text => element('p', text, 'structure-note muted');
+    const contents = notes.map(note);
+    tables.forEach(({ title, headers, rows, notes }, index) => {
+      const heading = element('h3', title, 'subheading');
+      heading.id = `structure-table-${index + 1}`;
+      const scroll = element('div', undefined, 'structure-scroll');
+      scroll.tabIndex = 0;
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-labelledby', heading.id);
+      const table = element('table', undefined, 'structure-table');
+      table.setAttribute('aria-labelledby', heading.id);
+      const head = table.createTHead().insertRow();
+      for (const label of headers) {
+        const cell = element('th', label);
+        cell.scope = 'col';
+        head.append(cell);
+      }
+      const body = table.createTBody();
+      for (const row of rows) {
+        const entry = body.insertRow();
+        row.forEach(({ text, current }, i) => {
+          const cell = element(i ? 'td' : 'th', text || '—');
+          if (!i) cell.scope = 'row';
+          if (current) {
+            cell.dataset.current = '';
+            cell.append(element('span', ' (current selection)', 'sr-only'));
+          }
+          entry.append(cell);
+        });
+      }
+      scroll.append(table);
+      contents.push(heading, scroll, ...notes.map(note));
+    });
+    $('structure-content').replaceChildren(...contents);
   }
 
   function renderSheetVersion(view) {
@@ -809,10 +916,10 @@
   }
   async function refresh() {
     const status = $('status');
-    const refreshButton = $('refresh');
     delete status.dataset.error;
     status.textContent = 'Loading the Main Score Card from Google Sheets…';
-    refreshButton.disabled = true;
+    scorecardLoading = true;
+    updateRefreshButton();
     try {
       const card = readScorecard(await fetchText(endpoint, 'text/csv'));
       data = card.tickers;
@@ -822,8 +929,8 @@
       renderReference(card);
       renderSections();
       if ($('dashboard').hidden) {
-        showSection(location.hash.slice(1));
         $('dashboard').hidden = false;
+        if (!structureActive) showSection(location.hash.slice(1));
       }
       status.textContent = `Last fetched ${new Date().toLocaleString()}`;
       try {
@@ -841,7 +948,56 @@
       status.dataset.error = '';
       status.textContent = `${$('dashboard').hidden ? 'Could not load the scorecard.' : 'Refresh failed; showing the previous data.'} ${errorReason(error)}`;
     } finally {
-      refreshButton.disabled = false;
+      scorecardLoading = false;
+      updateRefreshButton();
+    }
+  }
+
+  async function refreshStructure() {
+    const status = $('structure-status');
+    delete status.dataset.error;
+    status.textContent = 'Loading Allocation Structure from Google Sheets…';
+    structureLoading = true;
+    updateRefreshButton();
+    try {
+      const view = readSheetView(await fetchText(structureEndpoint, 'text/html'));
+      renderAllocationStructure(readAllocationStructure(view));
+      renderSheetVersion(view);
+      structureLoaded = true;
+      status.textContent = `Last fetched ${new Date().toLocaleString()}`;
+    } catch (error) {
+      status.dataset.error = '';
+      status.textContent = `${structureLoaded ? 'Refresh failed; showing the previous data.' : 'Could not load Allocation Structure.'} ${errorReason(error)}`;
+    } finally {
+      structureLoading = false;
+      updateRefreshButton();
+    }
+  }
+
+  function updateRefreshButton() {
+    $('refresh').disabled = structureActive ? structureLoading : scorecardLoading;
+  }
+
+  function showSheetView() {
+    const section = location.hash.slice(1);
+    structureActive = section === 'allocation-structure';
+    $('main-score-card').hidden = structureActive;
+    $('allocation-structure').hidden = !structureActive;
+    $('status').hidden = structureActive;
+    $('structure-status').hidden = !structureActive;
+    $('scorecard-disclaimer').hidden = structureActive;
+    $('source-tab').textContent = structureActive ? 'Allocation Structure' : 'Main Score Card';
+    $('sheet').hash = `gid=${structureActive ? structureGid : '0'}`;
+    for (const [id, active] of [['scorecard-link', !structureActive], ['structure-link', structureActive]]) {
+      if (active) $(id).setAttribute('aria-current', 'true');
+      else $(id).removeAttribute('aria-current');
+    }
+    updateRefreshButton();
+    if (structureActive) {
+      if (!structureLoaded && !structureLoading) refreshStructure();
+    } else {
+      showSection(section);
+      if ($('dashboard').hidden && !scorecardLoading) refresh();
     }
   }
   applyTheme();
@@ -856,7 +1012,16 @@
       console.warn('Theme preference could not be saved.', error);
     }
   });
-  $('refresh').addEventListener('click', refresh);
+  $('refresh').addEventListener('click', () => structureActive ? refreshStructure() : refresh());
+  for (const id of ['scorecard-link', 'structure-link']) {
+    $(id).addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const hash = event.currentTarget.hash;
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      showSheetView();
+    });
+  }
   $('search').addEventListener('input', renderSections);
   $('filter').addEventListener('change', renderRankings);
   $('sort').addEventListener('change', renderRankings);
@@ -873,7 +1038,7 @@
     event.preventDefault();
     showSection(sectionTabs[next].getAttribute('aria-controls'), true).focus();
   });
-  window.addEventListener('hashchange', () => showSection(location.hash.slice(1)));
+  window.addEventListener('hashchange', showSheetView);
   $('views').addEventListener('click', event => {
     const button = event.target.closest('button[data-view]');
     if (!button) return;
@@ -881,7 +1046,7 @@
     for (const tab of $('views').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab === button));
     renderRankings();
   });
-  refresh();
+  showSheetView();
 </script>
 </body>
 </html>
