@@ -192,7 +192,8 @@
     </div>
     <p class="muted">Company score cards, potential allocations, and intrinsic value calculations.</p>
     <div class="source">
-      <a id="sheet" href="https://docs.google.com/spreadsheets/d/1mMh-_tf5qy-XdSMjIBdYQSPHjjtI06op2M4KutDjysY/edit#gid=0" target="_blank" rel="noopener noreferrer">Open source Sheet ↗</a>
+      <!-- When the workbook is replaced, update this URL. Tab IDs are resolved by name. -->
+      <a id="sheet" href="https://docs.google.com/spreadsheets/d/1mMh-_tf5qy-XdSMjIBdYQSPHjjtI06op2M4KutDjysY/edit" target="_blank" rel="noopener noreferrer">Open source Sheet ↗</a>
       <div class="refresh-group">
         <button id="refresh" type="button">Refresh data</button>
         <p id="status" class="fetch-status" role="status">Loading the Main Score Card from Google Sheets…</p>
@@ -283,10 +284,9 @@
   const $ = id => document.getElementById(id);
   const sectionTabs = Array.from($('section-tabs').querySelectorAll('[role="tab"]'));
   const sheetRoot = new URL('.', $('sheet').href);
-  const endpoint = new URL('export?format=csv&gid=0', sheetRoot);
-  const chartEndpoint = new URL('htmlview/sheet?headers=false&gid=0&range=A%3AB', sheetRoot);
-  const structureGid = '767372369';
-  const structureEndpoint = new URL(`htmlview/sheet?headers=false&gid=${structureGid}`, sheetRoot);
+  const sheetDirectory = new URL('htmlview', sheetRoot);
+  const scorecardTab = 'Main Score Card';
+  const structureTab = 'Allocation Structure';
   const factors = [['Valuation', 20], ['EPS growth', 20], ['Growth durability', 10], ['Moat', 20], ['Execution risk', 10], ['Economy', 20]];
   const allocationLabels = ['Buy shares', 'Sell puts', 'Max sold puts across all tickers', 'Buy calls', 'Speculative trade'];
   const valuationLabels = ['TTM EPS', 'P/E with no growth', 'EPS growth (%)', '1g', 'Average AAA bond yield', 'Expected AAA bond yield', 'Estimated intrinsic value', 'Delayed price', 'Price / intrinsic value'];
@@ -423,6 +423,8 @@
   let structureLoaded = false;
   let structureLoading = false;
   let scorecardLoading = false;
+  let sheetTabs = new Map();
+  let tabLookup;
 
   function parseCSV(text) {
     const records = [];
@@ -511,6 +513,37 @@
     const template = document.createElement('template');
     template.innerHTML = html;
     return template.content;
+  }
+
+  function readSheetTabs(view) {
+    const tabs = new Map();
+    // Google's public HTML viewer declares its tabs in script text. Read them without running the script.
+    for (const script of view.querySelectorAll('script')) {
+      for (const [, name, gid] of script.textContent.matchAll(/items\.push\(\{\s*name:\s*"([^"\\]*)",\s*pageUrl:\s*"(?:\\.|[^"\\])*",\s*gid:\s*"(\d+)"/g)) {
+        tabs.set(name, gid);
+      }
+    }
+    if (!tabs.size) throw new Error('Could not read the Google Sheet tab names. Check the Sheet’s sharing settings.');
+    return tabs;
+  }
+
+  function updateSourceLink() {
+    const gid = sheetTabs.get(structureActive ? structureTab : scorecardTab);
+    $('sheet').hash = gid === undefined ? '' : `gid=${gid}`;
+  }
+
+  async function findSheetTab(name) {
+    // Re-read the directory on refresh, sharing a request if both views are loading.
+    if (!tabLookup) {
+      tabLookup = fetchText(sheetDirectory, 'text/html').then(html => {
+        sheetTabs = readSheetTabs(readSheetView(html));
+        updateSourceLink();
+        return sheetTabs;
+      }).finally(() => { tabLookup = undefined; });
+    }
+    const gid = (await tabLookup).get(name);
+    if (gid === undefined) throw new Error(`The Google Sheet has no tab named “${name}”.`);
+    return gid;
   }
 
   function readAllocationStructure(view) {
@@ -921,6 +954,8 @@
     scorecardLoading = true;
     updateRefreshButton();
     try {
+      const gid = await findSheetTab(scorecardTab);
+      const endpoint = new URL(`export?format=csv&gid=${gid}`, sheetRoot);
       const card = readScorecard(await fetchText(endpoint, 'text/csv'));
       data = card.tickers;
       charts = new Map();
@@ -934,6 +969,7 @@
       }
       status.textContent = `Last fetched ${new Date().toLocaleString()}`;
       try {
+        const chartEndpoint = new URL(`htmlview/sheet?headers=false&gid=${gid}&range=A%3AB`, sheetRoot);
         const view = readSheetView(await fetchText(chartEndpoint, 'text/html'));
         renderSheetVersion(view);
         charts = readCharts(view, data);
@@ -960,6 +996,8 @@
     structureLoading = true;
     updateRefreshButton();
     try {
+      const gid = await findSheetTab(structureTab);
+      const structureEndpoint = new URL(`htmlview/sheet?headers=false&gid=${gid}`, sheetRoot);
       const view = readSheetView(await fetchText(structureEndpoint, 'text/html'));
       renderAllocationStructure(readAllocationStructure(view));
       renderSheetVersion(view);
@@ -986,8 +1024,8 @@
     $('status').hidden = structureActive;
     $('structure-status').hidden = !structureActive;
     $('scorecard-disclaimer').hidden = structureActive;
-    $('source-tab').textContent = structureActive ? 'Allocation Structure' : 'Main Score Card';
-    $('sheet').hash = `gid=${structureActive ? structureGid : '0'}`;
+    $('source-tab').textContent = structureActive ? structureTab : scorecardTab;
+    updateSourceLink();
     for (const [id, active] of [['scorecard-link', !structureActive], ['structure-link', structureActive]]) {
       if (active) $(id).setAttribute('aria-current', 'true');
       else $(id).removeAttribute('aria-current');
