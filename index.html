@@ -683,8 +683,8 @@
     return node;
   }
 
-  function dated(x) {
-    return x.dateTicker && x.dateTicker !== x.ticker
+  function dated(x, ticker = x.ticker) {
+    return x.dateTicker && x.dateTicker !== ticker
       ? `Sheet update for ${x.dateTicker}: ${x.date || '—'}`
       : `Sheet updated: ${x.date || '—'}`;
   }
@@ -736,8 +736,10 @@
     return list;
   }
   function allocationRow(x, opened) {
+    const ticker = x.allocationTicker || x.ticker;
     const preview = [0, 1, 3].map(i => valueCell(allocationLabels[i], x.allocations[i]?.split(/\r?\n/, 1)[0]));
-    return tickerRow(x, opened, x.allocationTicker || x.ticker, preview, () => [
+    return tickerRow(x, opened, ticker, preview, () => [
+      element('small', dated(x, ticker), 'detail-wide'),
       element('h3', 'Allocation notes from the Sheet', 'detail-wide'),
       dataFields(allocationLabels, x.allocations)
     ]);
