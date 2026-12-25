@@ -970,9 +970,18 @@
       status.textContent = `Last fetched ${new Date().toLocaleString()}`;
       try {
         const chartEndpoint = new URL(`htmlview/sheet?headers=false&gid=${gid}&range=A%3AB`, sheetRoot);
-        const view = readSheetView(await fetchText(chartEndpoint, 'text/html'));
-        renderSheetVersion(view);
-        charts = readCharts(view, data);
+        // Google intermittently returns this view without its sparkline charts, so retry a few times.
+        for (let attempt = 1; ; attempt++) {
+          const view = readSheetView(await fetchText(chartEndpoint, 'text/html'));
+          renderSheetVersion(view);
+          try {
+            charts = readCharts(view, data);
+            break;
+          } catch (error) {
+            if (attempt >= 5) throw error;
+            await new Promise(resolve => setTimeout(resolve, 400 * attempt));
+          }
+        }
         chartState = 'ready';
       } catch (error) {
         chartState = 'error';
