@@ -825,8 +825,8 @@
 
   function dated(x, ticker = x.ticker) {
     return x.dateTicker && x.dateTicker !== ticker
-      ? `Chart update for ${x.dateTicker}: ${x.date || '—'}`
-      : `Chart updated: ${x.date || '—'}`;
+      ? `Update for ${x.dateTicker}: ${x.date || '—'}`
+      : `Updated: ${x.date || '—'}`;
   }
   function tickerLink(ticker, id, section, label) {
     const link = element('a', label);
